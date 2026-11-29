@@ -4,12 +4,14 @@ import argparse
 import os
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
+from pathlib import Path
 
 DATASET = "OPRA.PILLAR"
 SCHEMA = "tcbbo"
 MAX_ESTIMATED_USD = Decimal("0.50")
 MAX_RECORDS = 1000
 MAX_DURATION = timedelta(minutes=10)
+SAMPLE_PATH = Path("data/nvda_20261125_1430_1440_tcbbo_1000.dbn.zst")
 
 
 def parse_utc(value: str) -> datetime:
@@ -53,7 +55,14 @@ def main() -> None:
     target.add_argument("--root", choices=["NVDA"], help="NVDA option chain")
     parser.add_argument("--start", required=True, help="ISO 8601 timestamp with timezone")
     parser.add_argument("--end", required=True, help="ISO 8601 timestamp with timezone")
+    parser.add_argument("--download", action="store_true",
+                        help="download the bounded NVDA sample after the cost check")
     args = parser.parse_args()
+    if args.download and (args.root != "NVDA" or args.start != "2026-11-25T14:30:00Z"
+                          or args.end != "2026-11-25T14:40:00Z"):
+        parser.error("the pilot download requires --root NVDA and the documented Nov 25 interval")
+    if args.download and SAMPLE_PATH.exists():
+        parser.error(f"sample already exists at {SAMPLE_PATH}; no repeat request sent")
     api_key = os.environ.get("DATABENTO_API_KEY", "")
     if not api_key:
         parser.error("DATABENTO_API_KEY is missing from this shell")
@@ -70,7 +79,8 @@ def main() -> None:
     except (ValueError, ImportError) as exc:
         parser.error(str(exc))
     try:
-        amount = estimate(db.Historical(), symbol, args.start, args.end, stype_in)
+        client = db.Historical()
+        amount = estimate(client, symbol, args.start, args.end, stype_in)
     except BentoClientError as exc:
         if "401" in str(exc) or "auth_authentication_failed" in str(exc):
             parser.error("Databento rejected this key (401). Copy an active historical API key from the portal into this shell, then retry. Do not share the key.")
@@ -81,7 +91,31 @@ def main() -> None:
     print(f"Configured estimate ceiling: ${MAX_ESTIMATED_USD:.2f}")
     print("Status: within estimate ceiling" if amount <= MAX_ESTIMATED_USD
           else "Status: over estimate ceiling")
-    print("No market data was downloaded.")
+    if not args.download or amount > MAX_ESTIMATED_USD:
+        print("No market data was downloaded.")
+        return
+
+    # The download uses exactly the parameters that were costed above.
+    SAMPLE_PATH.parent.mkdir(exist_ok=True)
+    temporary_path = SAMPLE_PATH.with_suffix(".partial.dbn.zst")
+    if temporary_path.exists():
+        parser.error(f"partial download already exists at {temporary_path}")
+    try:
+        client.timeseries.get_range(
+            dataset=DATASET,
+            symbols=[symbol],
+            schema=SCHEMA,
+            stype_in=stype_in,
+            start=parse_utc(args.start).isoformat(),
+            end=parse_utc(args.end).isoformat(),
+            limit=MAX_RECORDS,
+            path=temporary_path,
+        )
+        temporary_path.replace(SAMPLE_PATH)
+    except Exception:
+        temporary_path.unlink(missing_ok=True)
+        raise
+    print(f"Saved local sample: {SAMPLE_PATH}")
 
 
 if __name__ == "__main__":
