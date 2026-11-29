@@ -34,3 +34,12 @@ python -m options_monitor.cost --symbol 'YOUR_OPTION_CONTRACT_RAW_SYMBOL' \
 ```
 
 Replace the symbol and dates with a real listed contract and historical trading interval. The estimate caps the query at 1,000 records and reports whether it exceeds the proposed $0.50 per-request ceiling. It does not download records or spend historical data credits. The provider may require access to a dataset or schema before it can return an estimate. The actual first data download will be added only with a cost check on the same request parameters.
+
+For the initial NVDA research sample, quote the first 1,000 TCBBO records from the NVDA option chain during the November 25, 2026 market open:
+
+```sh
+python -m options_monitor.cost --root NVDA \
+  --start '2026-11-25T14:30:00Z' --end '2026-11-25T14:40:00Z'
+```
+
+The parent symbol `NVDA.OPT` includes many contracts. A 1,000-record limit can stop well before the ten-minute interval ends. Use the returned symbols and an entitled sample to select individual contracts for later analysis; do not interpret this first limited slice as the full NVDA market.
