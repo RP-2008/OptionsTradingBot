@@ -2,6 +2,7 @@
 
 This receives qualified per-root candidates, not raw market messages. Every
 configured root must have an explicit covered/uncovered state at each close.
+An uncovered root may emit an incomplete revision to retract an earlier alert.
 """
 
 import json
@@ -85,7 +86,8 @@ class MarketJournal:
         """Commit a complete cross-root close and its decisions; False on exact retry."""
         if set(coverage) != set(self.roots) or any(type(v) is not bool for v in coverage.values()):
             raise ValueError("every configured root needs explicit boolean coverage")
-        if any(c.root not in self.roots or not coverage[c.root] or
+        if any(c.root not in self.roots or
+               (not coverage[c.root] and c.status != "incomplete") or
                c.session_id != self.session_id or c.close_time_ns != close_time_ns
                for c in candidates):
             raise ValueError("candidate is outside the covered session/close universe")
