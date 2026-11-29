@@ -72,6 +72,8 @@ To collect this bounded reference, rerun `python -m options_monitor.baseline_pre
 
 The size comparison excludes zero-record days because they have no largest print. The volume report shows a 20-weekday calculation and an active-day sensitivity calculation. Neither result is calibrated for choosing a conspicuously large target after observing it.
 
+Run `python -m options_monitor.zero_day_audit` to inspect Databento's free symbology mapping and OPRA day-level data condition for the three zero weekdays and two neighboring dates with trades. The audit makes no market-data download. A day marked available and a resolved symbol support the interpretation of a genuine zero, while those checks alone cannot certify every second of contract-level feed coverage.
+
 If the quote returns `401 auth_authentication_failed`, the key in the shell was rejected by Databento. `Key is set` only confirms that the variable is nonempty. In the Databento portal, open **API keys**, copy an active key, and replace the shell variable without displaying or saving the key:
 
 ```bash
