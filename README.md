@@ -19,9 +19,11 @@ The envelope retains receipt and event clocks, source partition, source message 
 
 ## Cross-market coordination
 
-`options_monitor.market.MarketAllocator` accepts scored episodes from any number of roots at a shared decision close. It sorts simultaneous candidates by points, then their smallest qualifying fraction, root and episode key, before enforcing session-wide and per-root review limits. It logs suppression reasons. Revisions of a selected episode retain their original slot; a suppressed episode cannot later take a slot merely because its score changed. `python -m options_monitor.market_demo` exercises three synthetic roots without a feed request.
+`options_monitor.market.MarketAllocator` accepts scored episodes from any number of roots at a shared decision close. It sorts simultaneous candidates by points, then their smallest qualifying fraction, root and episode key, before enforcing session-wide and per-root review limits. It logs suppression reasons. Revisions of a selected episode retain their original slot; a suppressed episode cannot later take a slot merely because its score changed.
 
-This is a coordination component, not a claim of market coverage. The current `replay` and `Journal` are scoped to one root. Market-wide operation still needs a defined and point-in-time eligible universe, a qualified multi-root feed, per-root episode state, a durable global allocator, completeness checks and evaluation across roots. No share, including NVDA, receives a special scoring rule.
+`options_monitor.market_journal.MarketJournal` records each whole close in SQLite, checks that every configured root is explicitly covered or uncovered, and commits decisions with a delivery outbox. An uncovered root cannot submit a candidate and is never treated as a covered zero. Restart replays earlier closes under the same immutable universe and budget settings. The bundled `python -m options_monitor.market_demo` scores three synthetic root tapes, ranks their candidates together, restarts, and records a late withdrawal without making a feed request. The journal replays all closes on append and is intended for a small offline fixture.
+
+This is a coordination component, not a claim of market coverage. The current raw-message `replay` and `Journal` are scoped to one root; the market journal accepts their scored results, not raw OPRA messages. Market-wide operation still needs a point-in-time eligible universe, a qualified multi-root feed, general per-root episode state and evaluation across roots. No share, including NVDA, receives a special scoring rule.
 
 ## Offline receipt journal
 
