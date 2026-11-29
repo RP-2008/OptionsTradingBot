@@ -55,6 +55,15 @@ python -m options_monitor.inspect_sample
 This reports the number of records, actual time span, distinct contracts, total contracts, largest trade, and most represented contract symbols. It reports descriptive sample counts only. A capped chain sample cannot establish whether a print is unusual for NVDA.
 It also shows the five largest prints and the within-sample print count and volume for each contract, so a contract can be selected for a later complete-window cost quote.
 
+To assess the January 15, 2027 NVDA $160 call identified in the capped sample, quote its full ten-minute record count without downloading more data:
+
+```sh
+python -m options_monitor.cost --symbol 'NVDA  270115C00160000' \
+  --start '2026-11-25T14:30:00Z' --end '2026-11-25T14:40:00Z' --count
+```
+
+The cost estimate remains limited to 1,000 records; the separate metadata count assesses whether that cap would truncate the ten-minute interval. A 20-session baseline and reliable trade classification require additional entitled data and validation.
+
 If the quote returns `401 auth_authentication_failed`, the key in the shell was rejected by Databento. `Key is set` only confirms that the variable is nonempty. In the Databento portal, open **API keys**, copy an active key, and replace the shell variable without displaying or saving the key:
 
 ```bash
