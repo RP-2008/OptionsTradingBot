@@ -11,6 +11,7 @@ class EventKind(str, Enum):
     QUOTE = "quote"
     CLOCK = "clock"
     GAP = "gap"
+    COVERAGE = "coverage"
 
 
 @dataclass(frozen=True)
@@ -51,6 +52,8 @@ class EventEnvelope:
             raise ValueError("cancel needs original execution reference")
         if self.kind == EventKind.QUOTE and (self.bid is None or self.ask is None):
             raise ValueError("quote needs both sides")
+        if self.kind == EventKind.COVERAGE and (not self.root or self.root == "*"):
+            raise ValueError("coverage must name one root")
 
 
 @dataclass(frozen=True)
