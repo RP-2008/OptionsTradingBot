@@ -68,6 +68,8 @@ When the contract's complete-window metadata count is at most 1,000 and its fres
 
 To estimate the cost of a 20-session reference for this contract, run `python -m options_monitor.baseline_preflight`. It counts and prices one ten-minute market-open window on each preceding weekday using Databento metadata. The script adjusts for the New York daylight-saving time change and makes no data downloads. Check that each date was a regular trading session before treating the corresponding count as a baseline observation. A future download must pass the displayed $2 total ceiling and the $0.50 and 1,000-record per-window limits.
 
+To collect this bounded reference, rerun `python -m options_monitor.baseline_preflight --download`. The script repeats the full 20-day preflight before downloading, refuses costs or counts above the configured limits, stores each window separately, and skips existing files on retry. Then run `python -m options_monitor.baseline_summary` for a descriptive comparison of each earlier window's largest print and total contract volume with the target. Its three zero-record weekdays remain provisional until listing and feed coverage are verified. The output is not a trade signal or an inference of buyer intent.
+
 If the quote returns `401 auth_authentication_failed`, the key in the shell was rejected by Databento. `Key is set` only confirms that the variable is nonempty. In the Databento portal, open **API keys**, copy an active key, and replace the shell variable without displaying or saving the key:
 
 ```bash
