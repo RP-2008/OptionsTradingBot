@@ -44,6 +44,8 @@ python -m options_monitor.cost --root NVDA \
 
 The parent symbol `NVDA.OPT` includes many contracts. A 1,000-record limit can stop well before the ten-minute interval ends. Use the returned symbols and an entitled sample to select individual contracts for later analysis; do not interpret this first limited slice as the full NVDA market.
 
+If the estimate is at or below $0.50, append `--download` to the same NVDA command to save the bounded DBN sample under `data/`. The command checks the estimated cost again before requesting data, uses the same dataset, symbol, schema, times and record limit, and refuses an existing output file. It never adds licensed market data to Git. The actual charge can differ from the estimate because Databento bills the bytes delivered. Keep track of your balance in the Databento portal.
+
 If the quote returns `401 auth_authentication_failed`, the key in the shell was rejected by Databento. `Key is set` only confirms that the variable is nonempty. In the Databento portal, open **API keys**, copy an active key, and replace the shell variable without displaying or saving the key:
 
 ```bash
