@@ -53,6 +53,7 @@ python -m options_monitor.inspect_sample
 ```
 
 This reports the number of records, actual time span, distinct contracts, total contracts, largest trade, and most represented contract symbols. It reports descriptive sample counts only. A capped chain sample cannot establish whether a print is unusual for NVDA.
+It also shows the five largest prints and the within-sample print count and volume for each contract, so a contract can be selected for a later complete-window cost quote.
 
 If the quote returns `401 auth_authentication_failed`, the key in the shell was rejected by Databento. `Key is set` only confirms that the variable is nonempty. In the Databento portal, open **API keys**, copy an active key, and replace the shell variable without displaying or saving the key:
 
