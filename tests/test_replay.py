@@ -47,7 +47,23 @@ class ReplayContractTests(unittest.TestCase):
         tape = list(events())
         tape[1] = replace(tape[1], kind=EventKind.GAP)
         alerts, changes = replay(tuple(tape))
-        self.assertEqual(alerts, ())
+        self.assertEqual([(a.status, a.score_points) for a in alerts], [("incomplete", 0)])
+        self.assertFalse(changes[-1].complete)
+
+    def test_late_gap_invalidates_active_alert(self):
+        tape = events()
+        gap = replace(tape[-1], kind=EventKind.GAP, correction_of=None)
+        alerts, changes = replay(tape[:-1] + (gap,))
+        self.assertEqual([a.status for a in alerts], ["active", "incomplete"])
+        self.assertEqual(alerts[-1].decision_receipt_ordinal, gap.receipt_ordinal)
+        self.assertFalse(changes[-1].complete)
+
+    def test_unresolved_late_cancel_invalidates_active_alert(self):
+        tape = events()
+        unknown = replace(tape[-1], correction_of="missing-execution")
+        alerts, changes = replay(tape[:-1] + (unknown,))
+        self.assertEqual([a.status for a in alerts], ["active", "incomplete"])
+        self.assertEqual(changes[-1].unresolved_execution_ids, ("missing-execution",))
         self.assertFalse(changes[-1].complete)
 
 
