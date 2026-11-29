@@ -43,3 +43,14 @@ python -m options_monitor.cost --root NVDA \
 ```
 
 The parent symbol `NVDA.OPT` includes many contracts. A 1,000-record limit can stop well before the ten-minute interval ends. Use the returned symbols and an entitled sample to select individual contracts for later analysis; do not interpret this first limited slice as the full NVDA market.
+
+If the quote returns `401 auth_authentication_failed`, the key in the shell was rejected by Databento. `Key is set` only confirms that the variable is nonempty. In the Databento portal, open **API keys**, copy an active key, and replace the shell variable without displaying or saving the key:
+
+```bash
+read -r -s -p 'Databento API key: ' DATABENTO_API_KEY
+printf '\n'
+export DATABENTO_API_KEY
+python -c 'import os; k=os.environ.get("DATABENTO_API_KEY", ""); print("Format looks valid" if k.startswith("db-") and len(k)==32 else "Check key format")'
+```
+
+Then rerun the estimate. If the format looks valid but Databento still returns 401, check that the key is active in the same account. The LibreSSL/urllib3 warning sometimes printed by Apple's Python is separate from the 401 response. Use a current Python installation for later replay work; this cost quote has no dependency on the replay modules.
