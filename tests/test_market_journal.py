@@ -98,6 +98,18 @@ class MarketJournalTests(unittest.TestCase):
                 journal.append_close(2, (), self.coverage)
             self.assertEqual(len(journal.decisions()), 1)
 
+    def test_late_gap_carries_incomplete_revision_for_uncovered_root(self):
+        alpha = candidate("ALPHA", scored("ALPHA")[0], 1)
+        with self.open_journal() as journal:
+            journal.append_close(1, [alpha], self.coverage)
+            incomplete = replace(alpha, close_time_ns=2, version=2, status="incomplete",
+                                 score_points=0, smallest_qualifying_fraction=None)
+            coverage = {**self.coverage, "ALPHA": False}
+            journal.append_close(2, [incomplete], coverage)
+            self.assertEqual(journal.decisions()[-1]["disposition"], "revision")
+            self.assertEqual([row["version"] for row in journal.pending_outbox()
+                              if row["episode_key"] == alpha.episode_key], [1, 2])
+
 
 if __name__ == "__main__":
     unittest.main()
