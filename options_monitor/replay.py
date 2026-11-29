@@ -32,7 +32,8 @@ def replay(events: tuple[EventEnvelope, ...]) -> tuple[tuple[AlertVersion, ...],
         first = first or event
         identity = (event.source, event.partition, event.message_id or f"receipt-{last_ordinal}")
         if identity in seen:
-            changes.append(ChangeSet(last_ordinal, (), not incomplete, tuple(sorted(pending_cancels))))
+            changes.append(ChangeSet(last_ordinal, (), not incomplete and not pending_cancels,
+                                     tuple(sorted(pending_cancels))))
             continue
         seen.add(identity)
         affected = ()
@@ -73,13 +74,16 @@ def replay(events: tuple[EventEnvelope, ...]) -> tuple[tuple[AlertVersion, ...],
             closed = True
             affected = (episode_key(event),)
 
-        if affected and not incomplete:
-            next_alert = score(first, tuple(active.values()), ask_executions, last_ordinal,
-                               len(alerts) + 1)
+        complete = not incomplete and not pending_cancels
+        if affected and closed:
+            next_alert = (score(first, tuple(active.values()), ask_executions, last_ordinal,
+                                len(alerts) + 1) if complete else
+                          AlertVersion(episode_key(first), len(alerts) + 1, "incomplete",
+                                       last_ordinal, 0, ()))
             if next_alert and (not alerts or next_alert.status != alerts[-1].status
                                or next_alert.evidence != alerts[-1].evidence):
                 alerts.append(next_alert)
-        changes.append(ChangeSet(last_ordinal, affected, not incomplete,
+        changes.append(ChangeSet(last_ordinal, affected, complete,
                                  tuple(sorted(pending_cancels))))
     return tuple(alerts), tuple(changes)
 
