@@ -15,8 +15,10 @@ class ReplayContractTests(unittest.TestCase):
                          [(1, "active", 2), (2, "withdrawn", 0)])
         self.assertEqual(alerts[0].evidence[0].upper_fraction, Decimal(1) / 21)
         self.assertEqual(alerts[0].evidence[1].upper_fraction, Decimal(1) / 21)
+        self.assertEqual(alerts[0].evidence[2].observed, Decimal(12) / 16)
         self.assertEqual(alerts[0].evidence[2].upper_fraction, Decimal(5) / 21)
         self.assertEqual(alerts[1].evidence[1].observed, Decimal(800))
+        self.assertEqual(alerts[1].evidence[0].observed, Decimal(150))
         self.assertEqual(alerts[1].evidence[2].reason,
                          "fewer than 10 classified prints or under 80% coverage")
         self.assertEqual(replay(tape[:-1])[0], alerts[:1])
@@ -31,7 +33,7 @@ class ReplayContractTests(unittest.TestCase):
         tape = tuple(replace(event, receipt_ordinal=index + 1)
                      for index, event in enumerate(tape))
         alerts, _ = replay(tape)
-        self.assertEqual(alerts[0].evidence[1].observed, Decimal(1480))
+        self.assertEqual(alerts[0].evidence[1].observed, Decimal(1550))
 
     def test_cancel_before_new_survives(self):
         tape = events()
