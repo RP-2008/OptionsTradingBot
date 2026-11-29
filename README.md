@@ -24,3 +24,13 @@ printf '\n'
 ```
 
 The prompt form above is for macOS zsh. In bash, use `read -r -s -p 'Databento API key: ' DATABENTO_API_KEY` followed by `export DATABENTO_API_KEY` and `printf '\n'`. The key lasts only for that shell session. The synthetic replay does not read it or make network requests. Future Databento code should use `databento.Historical()` so the client reads this environment variable. Before any paid historical download, obtain a cost estimate with `Historical.metadata.get_cost` and enforce a small explicit per-request ceiling. Live OPRA access requires its own subscription and entitlement.
+
+To quote the cost of one contract over at most ten minutes, install the Databento Python client locally and run the estimate command in the same terminal where the key is exported:
+
+```sh
+python -m pip install databento
+python -m options_monitor.cost --symbol 'YOUR_OPTION_CONTRACT_RAW_SYMBOL' \
+  --start '2026-11-27T14:30:00Z' --end '2026-11-27T14:40:00Z'
+```
+
+Replace the symbol and dates with a real listed contract and historical trading interval. The estimate caps the query at 1,000 records and reports whether it exceeds the proposed $0.50 per-request ceiling. It does not download records or spend historical data credits. The provider may require access to a dataset or schema before it can return an estimate. The actual first data download will be added only with a cost check on the same request parameters.
