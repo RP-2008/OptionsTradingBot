@@ -54,19 +54,27 @@ def main() -> None:
     parser.add_argument("--start", required=True, help="ISO 8601 timestamp with timezone")
     parser.add_argument("--end", required=True, help="ISO 8601 timestamp with timezone")
     args = parser.parse_args()
-    if not os.environ.get("DATABENTO_API_KEY"):
+    api_key = os.environ.get("DATABENTO_API_KEY", "")
+    if not api_key:
         parser.error("DATABENTO_API_KEY is missing from this shell")
+    if not (api_key.startswith("db-") and len(api_key) == 32):
+        parser.error("DATABENTO_API_KEY must start with db- and contain 32 characters; check for spaces or placeholder text")
+    # Validate locally before creating an authenticated client.
+    symbol = "NVDA.OPT" if args.root else args.symbol
+    stype_in = "parent" if args.root else "raw_symbol"
     try:
-        # Validate locally before creating an authenticated client.
-        parse_utc(args.start)
-        parse_utc(args.end)
+        if not timedelta(0) < parse_utc(args.end) - parse_utc(args.start) <= MAX_DURATION:
+            raise ValueError("the estimate must cover at most 10 minutes")
         import databento as db
-
-        symbol = "NVDA.OPT" if args.root else args.symbol
-        stype_in = "parent" if args.root else "raw_symbol"
-        amount = estimate(db.Historical(), symbol, args.start, args.end, stype_in)
+        from databento.common.error import BentoClientError
     except (ValueError, ImportError) as exc:
         parser.error(str(exc))
+    try:
+        amount = estimate(db.Historical(), symbol, args.start, args.end, stype_in)
+    except BentoClientError as exc:
+        if "401" in str(exc) or "auth_authentication_failed" in str(exc):
+            parser.error("Databento rejected this key (401). Copy an active historical API key from the portal into this shell, then retry. Do not share the key.")
+        raise
     print(f"Estimated cost: ${amount:.4f} for up to {MAX_RECORDS} records")
     if args.root:
         print("This estimate covers only the first 1,000 records of the NVDA chain.")
