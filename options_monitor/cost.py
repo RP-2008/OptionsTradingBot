@@ -1,4 +1,4 @@
-"""Quote a tightly bounded historical OPRA sample without downloading records."""
+"""Quote or download a tightly bounded historical OPRA sample."""
 
 import argparse
 import os
@@ -12,6 +12,8 @@ MAX_ESTIMATED_USD = Decimal("0.50")
 MAX_RECORDS = 1000
 MAX_DURATION = timedelta(minutes=10)
 SAMPLE_PATH = Path("data/nvda_20261125_1430_1440_tcbbo_1000.dbn.zst")
+CONTRACT_SYMBOL = "NVDA  270115C00160000"
+CONTRACT_SAMPLE_PATH = Path("data/nvda_270115c00160000_20261125_1430_1440_tcbbo.dbn.zst")
 
 
 def parse_utc(value: str) -> datetime:
@@ -60,11 +62,13 @@ def main() -> None:
     parser.add_argument("--count", action="store_true",
                         help="also count all records in the interval using metadata only")
     args = parser.parse_args()
-    if args.download and (args.root != "NVDA" or args.start != "2026-11-25T14:30:00Z"
-                          or args.end != "2026-11-25T14:40:00Z"):
-        parser.error("the pilot download requires --root NVDA and the documented Nov 25 interval")
-    if args.download and SAMPLE_PATH.exists():
-        parser.error(f"sample already exists at {SAMPLE_PATH}; no repeat request sent")
+    if args.download and (args.start != "2026-11-25T14:30:00Z"
+                          or args.end != "2026-11-25T14:40:00Z"
+                          or (args.root != "NVDA" and args.symbol != CONTRACT_SYMBOL)):
+        parser.error("the pilot download requires the documented NVDA root or contract and Nov 25 interval")
+    output_path = SAMPLE_PATH if args.root else CONTRACT_SAMPLE_PATH
+    if args.download and output_path.exists():
+        parser.error(f"sample already exists at {output_path}; no repeat request sent")
     api_key = os.environ.get("DATABENTO_API_KEY", "")
     if not api_key:
         parser.error("DATABENTO_API_KEY is missing from this shell")
@@ -88,7 +92,7 @@ def main() -> None:
             parser.error("Databento rejected this key (401). Copy an active historical API key from the portal into this shell, then retry. Do not share the key.")
         raise
     print(f"Estimated cost: ${amount:.4f} for up to {MAX_RECORDS} records")
-    if args.count:
+    if args.count or (args.download and args.symbol == CONTRACT_SYMBOL):
         full_count = client.metadata.get_record_count(
             dataset=DATASET,
             symbols=[symbol],
@@ -100,6 +104,8 @@ def main() -> None:
         print(f"Estimated records in entire interval: {full_count}")
         if full_count > MAX_RECORDS:
             print("A 1,000-record download would truncate this interval.")
+            if args.download and args.symbol == CONTRACT_SYMBOL:
+                parser.error("contract interval exceeds the record cap; no download requested")
     if args.root:
         print("This estimate covers only the first 1,000 records of the NVDA chain.")
     print(f"Configured estimate ceiling: ${MAX_ESTIMATED_USD:.2f}")
@@ -110,8 +116,8 @@ def main() -> None:
         return
 
     # The download uses exactly the parameters that were costed above.
-    SAMPLE_PATH.parent.mkdir(exist_ok=True)
-    temporary_path = SAMPLE_PATH.with_suffix(".partial.dbn.zst")
+    output_path.parent.mkdir(exist_ok=True)
+    temporary_path = output_path.with_suffix(".partial.dbn.zst")
     if temporary_path.exists():
         parser.error(f"partial download already exists at {temporary_path}")
     try:
@@ -125,11 +131,11 @@ def main() -> None:
             limit=MAX_RECORDS,
             path=temporary_path,
         )
-        temporary_path.replace(SAMPLE_PATH)
+        temporary_path.replace(output_path)
     except Exception:
         temporary_path.unlink(missing_ok=True)
         raise
-    print(f"Saved local sample: {SAMPLE_PATH}")
+    print(f"Saved local sample: {output_path}")
 
 
 if __name__ == "__main__":
