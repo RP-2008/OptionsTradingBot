@@ -1,6 +1,6 @@
 # Options Trading Bot
 
-Research prototype for detecting unusual public US options activity across a defined market universe. NVDA is one case study for checking data and methods, not the target universe or a hard-coded watchlist. The current runnable replay and journal exercise one synthetic root. The multi-root allocator below is also synthetic; market-wide ingestion and verified coverage are not yet implemented. The code does not place trades.
+Research prototype for detecting unusual public US options activity across a defined market universe. NVDA is one case study for checking data and methods, not the target universe or a hard-coded watchlist. A synthetic multi-root receipt replay and shared review allocator are now available; no live market-wide feed or verified provider coverage is connected. The code does not place trades.
 
 Run with Python 3.11 or later, without third-party packages.
 
@@ -8,6 +8,7 @@ Run with Python 3.11 or later, without third-party packages.
 python -m options_monitor
 python -m options_monitor.journal_demo
 python -m options_monitor.market_demo
+python -m options_monitor.raw_market_demo
 python -m unittest discover -s tests -v
 ```
 
@@ -21,9 +22,11 @@ The envelope retains receipt and event clocks, source partition, source message 
 
 `options_monitor.market.MarketAllocator` accepts scored episodes from any number of roots at a shared decision close. It sorts simultaneous candidates by points, then their smallest qualifying fraction, root and episode key, before enforcing session-wide and per-root review limits. It logs suppression reasons. Revisions of a selected episode retain their original slot; a suppressed episode cannot later take a slot merely because its score changed.
 
-`options_monitor.market_journal.MarketJournal` records each whole close in SQLite, checks that every configured root is explicitly covered or uncovered, and commits decisions with a delivery outbox. An uncovered root cannot submit a candidate and is never treated as a covered zero. Restart replays earlier closes under the same immutable universe and budget settings. The bundled `python -m options_monitor.market_demo` scores three synthetic root tapes, ranks their candidates together, restarts, and records a late withdrawal without making a feed request. The journal replays all closes on append and is intended for a small offline fixture.
+`options_monitor.market_journal.MarketJournal` records each whole close in SQLite, checks that every configured root is explicitly covered or uncovered, and commits decisions with a delivery outbox. An uncovered root cannot submit an active candidate and is never treated as a covered zero; an `incomplete` revision may retract its earlier alert. Restart replays earlier closes under the same immutable root set and budget settings. The bundled `python -m options_monitor.market_demo` scores three synthetic root tapes, ranks their candidates together, restarts, and records a late withdrawal without making a feed request. The journal replays all closes on append and is intended for a small offline fixture.
 
-This is a coordination component, not a claim of market coverage. The current raw-message `replay` and `Journal` are scoped to one root; the market journal accepts their scored results, not raw OPRA messages. Market-wide operation still needs a point-in-time eligible universe, a qualified multi-root feed, general per-root episode state and evaluation across roots. No share, including NVDA, receives a special scoring rule.
+`options_monitor.universe.UniverseManifest` freezes the session's eligible roots and rejects a future or mismatched manifest. `options_monitor.raw_market_replay.replay_market` processes interleaved synthetic trades, quotes, cancellations, gaps and one global clock in receipt order. It requires an explicit `COVERAGE` declaration per root; absent or gap-affected roots abstain instead of becoming zeros. The current implementation supports only the first five-minute interval, with separate correction and quote state by root. `python -m options_monitor.raw_market_demo` connects that replay to the durable shared-close journal and shows a late revision after restart. The [next milestone plan](docs/MARKET_WIDE_REPLAY_PLAN.md) includes the synthetic acceptance criteria and later feed boundaries.
+
+This is not a claim of verified market coverage. Synthetic `COVERAGE` declarations are test inputs, not proof that OPRA was observed. The earlier single-root `replay` and `Journal` remain fixture-specific; the market journal stores scored closes, not raw OPRA receipts. Actual operation across the market still needs a qualified multi-root feed, a point-in-time contract universe and mapping, source identity and correction linkage, general multi-window state and independent coverage validation. No share, including NVDA, receives a special scoring rule.
 
 ## Offline receipt journal
 
