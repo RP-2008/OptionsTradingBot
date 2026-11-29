@@ -29,6 +29,7 @@ class JournalTests(unittest.TestCase):
             journal.append(tape[-1])
             self.assertEqual([(a["version"], a["status"]) for a in journal.pending_outbox()],
                              [(1, "active"), (2, "withdrawn")])
+            self.assertEqual(journal.pending_outbox()[1]["evidence"][1]["observed"], "800")
             journal.acknowledge(journal.pending_outbox()[0]["episode_key"], 1)
         with Journal(self.path) as journal:
             self.assertEqual([(a["version"], a["status"]) for a in journal.pending_outbox()],
