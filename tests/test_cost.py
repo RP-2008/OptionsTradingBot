@@ -26,6 +26,16 @@ class CostQuoteTests(unittest.TestCase):
             estimate(client, "DEMO", "2026-11-27T14:30:00Z",
                      "2026-11-27T15:00:00Z")
 
+    def test_nvda_parent_is_explicit_and_bounded(self):
+        calls = []
+        client = SimpleNamespace(metadata=SimpleNamespace(
+            get_cost=lambda **kwargs: calls.append(kwargs) or 0.1))
+        estimate(client, "NVDA.OPT", "2026-11-25T14:30:00Z",
+                 "2026-11-25T14:40:00Z", "parent")
+        self.assertEqual(calls[0]["symbols"], ["NVDA.OPT"])
+        self.assertEqual(calls[0]["stype_in"], "parent")
+        self.assertEqual(calls[0]["limit"], 1000)
+
 
 if __name__ == "__main__":
     unittest.main()
