@@ -23,6 +23,8 @@ class Candidate:
     def __post_init__(self) -> None:
         if not self.episode_key or not self.root or not self.session_id:
             raise ValueError("candidate identity is required")
+        if not self.episode_key.startswith(f"{self.root}/{self.session_id}/"):
+            raise ValueError("episode key does not match root and session")
         if self.version < 1 or self.score_points < 0:
             raise ValueError("invalid version or points")
         if self.status not in ("active", "withdrawn", "incomplete"):
@@ -57,11 +59,12 @@ class MarketAllocator:
         self._last_version: dict[str, int] = {}
         self._original_disposition: dict[str, str] = {}
 
-    def allocate_close(self, candidates: Iterable[Candidate]) -> tuple[Decision, ...]:
+    def allocate_close(self, candidates: Iterable[Candidate], *,
+                       close_time_ns: int | None = None) -> tuple[Decision, ...]:
         batch = tuple(candidates)
-        if not batch:
-            raise ValueError("a close requires its complete candidate batch")
-        close = batch[0].close_time_ns
+        if close_time_ns is None and not batch:
+            raise ValueError("an empty close requires its decision time")
+        close = close_time_ns if close_time_ns is not None else batch[0].close_time_ns
         if self._last_close is not None and close <= self._last_close:
             raise ValueError("closes must be submitted once in increasing order")
         if any(c.session_id != self.session_id or c.close_time_ns != close for c in batch):
