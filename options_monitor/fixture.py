@@ -13,7 +13,7 @@ WINDOW_NS = 5 * 60_000_000_000
 def historical_windows() -> tuple[dict[str, int], ...]:
     """Twenty complete prior sessions at the same five-minute offset."""
     return tuple({"largest_trade": 200, "root_volume": 900,
-                  "dominant_side_count": 16 if index < 4 else 12,
+                  "dominant_side_count": 13 if index < 4 else 10,
                   "classified": 16} for index in range(20))
 
 
@@ -23,7 +23,7 @@ def events() -> tuple[EventEnvelope, ...]:
     def add(kind: EventKind, *, size: int | None = None, execution: str | None = None,
             correction: str | None = None, condition: str | None = None,
             contract: str | None = None, bid: str | None = None,
-            ask: str | None = None) -> None:
+            ask: str | None = None, price: str = "2") -> None:
         ordinal = len(stream) + 1
         stream.append(EventEnvelope(
             schema_version=1, source="synthetic", partition="demo-1",
@@ -35,7 +35,7 @@ def events() -> tuple[EventEnvelope, ...]:
             clock_precision_ns=1_000_000, kind=kind, root=ROOT,
             contract=contract, message_id=f"message-{ordinal}",
             execution_id=execution, correction_of=correction,
-            contracts=size, option_price=Decimal("2") if size else None,
+            contracts=size, option_price=Decimal(price) if size else None,
             condition=condition, venue="TEST" if size else None,
             bid=Decimal(bid) if bid else None, ask=Decimal(ask) if ask else None))
 
@@ -43,9 +43,10 @@ def events() -> tuple[EventEnvelope, ...]:
     add(EventKind.QUOTE, contract="DEMO-C-2", bid="1.90", ask="2.00")
     add(EventKind.TRADE, size=600, execution="large", contract="DEMO-C-1", condition="simple")
     for index in range(19):
-        add(EventKind.TRADE, size=80 if index == 0 else 40,
+        add(EventKind.TRADE, size=150 if index == 0 else 55 if index == 1 else 35,
             execution=f"small-{index}", contract="DEMO-C-2",
-            condition="simple" if index < 15 else "unknown")
+            condition="simple",
+            price="1.90" if 11 <= index < 15 else "1.95" if index >= 15 else "2")
     add(EventKind.CLOCK)
     add(EventKind.CANCEL, correction="large")
     return tuple(stream)
