@@ -1,9 +1,9 @@
 """Minimal deterministic replay for the first integration contract."""
 
-from decimal import Decimal
-
+from .eligibility import assess_trade
 from .fixture import OPEN_NS, WINDOW_NS, historical_windows
-from .models import AlertVersion, ChangeSet, EventEnvelope, EventKind, Evidence
+from .models import AlertVersion, ChangeSet, EventEnvelope, EventKind
+from .scoring import score_episode
 
 
 def episode_key(event: EventEnvelope) -> str:
@@ -14,7 +14,7 @@ def replay(events: tuple[EventEnvelope, ...]) -> tuple[tuple[AlertVersion, ...],
     """Return receipt-time revisions. This fixture is an interface exemplar, not a provider adapter."""
     active: dict[str, EventEnvelope] = {}
     quotes: dict[str, EventEnvelope] = {}
-    ask_executions: set[str] = set()
+    quote_sides: dict[str, str] = {}
     pending_cancels: set[str] = set()
     cancelled: set[str] = set()
     seen: set[tuple[str, str, str]] = set()
@@ -46,12 +46,9 @@ def replay(events: tuple[EventEnvelope, ...]) -> tuple[tuple[AlertVersion, ...],
                 else:
                     active[event.execution_id] = event
                     quote = quotes.get(event.contract or "")
-                    if (event.condition == "simple" and quote is not None
-                            and quote.event_time_ns < event.event_time_ns
-                            and event.event_time_ns - quote.event_time_ns <= 1_000_000_000
-                            and quote.bid is not None and quote.ask is not None
-                            and quote.bid < quote.ask == event.option_price):
-                        ask_executions.add(event.execution_id or "")
+                    assessment = assess_trade(event, (quote,) if quote is not None else ())
+                    if assessment.quote_side:
+                        quote_sides[event.execution_id or ""] = assessment.quote_side
             if closed:
                 affected = (episode_key(event),)
         elif event.kind == EventKind.CANCEL:
@@ -60,7 +57,7 @@ def replay(events: tuple[EventEnvelope, ...]) -> tuple[tuple[AlertVersion, ...],
                 pending_cancels.add(reference)
             cancelled.add(reference)
             active.pop(reference, None)
-            ask_executions.discard(reference)
+            quote_sides.pop(reference, None)
             if closed:
                 affected = (episode_key(event),)
         elif event.kind == EventKind.QUOTE:
@@ -76,8 +73,9 @@ def replay(events: tuple[EventEnvelope, ...]) -> tuple[tuple[AlertVersion, ...],
 
         complete = not incomplete and not pending_cancels
         if affected and closed:
-            next_alert = (score(first, tuple(active.values()), ask_executions, last_ordinal,
-                                len(alerts) + 1) if complete else
+            next_alert = (score_episode(first, tuple(active.values()), quote_sides,
+                                        historical_windows(), last_ordinal, len(alerts) + 1,
+                                        episode_key(first)) if complete else
                           AlertVersion(episode_key(first), len(alerts) + 1, "incomplete",
                                        last_ordinal, 0, ()))
             if next_alert and (not alerts or next_alert.status != alerts[-1].status
@@ -86,38 +84,3 @@ def replay(events: tuple[EventEnvelope, ...]) -> tuple[tuple[AlertVersion, ...],
         changes.append(ChangeSet(last_ordinal, affected, complete,
                                  tuple(sorted(pending_cancels))))
     return tuple(alerts), tuple(changes)
-
-
-def score(first: EventEnvelope, trades: tuple[EventEnvelope, ...],
-          ask_executions: set[str],
-          cursor: int, version: int) -> AlertVersion:
-    history = historical_windows()
-    largest = max((trade.contracts or 0 for trade in trades), default=0)
-    volume = sum(trade.contracts or 0 for trade in trades)
-    classified = [trade for trade in trades if trade.execution_id in ask_executions]
-    ask_count = len(classified)
-    coverage = Decimal(len(classified)) / len(trades) if trades else Decimal(0)
-
-    def ranked(name: str, value: int, unit: str, reference_field: str) -> Evidence:
-        return Evidence(name, Decimal(value), unit,
-                        sum(row[reference_field] >= value for row in history),
-                        len(history), "20 earlier complete regular sessions, same root and interval")
-
-    evidence = [ranked("largest_trade", largest, "contracts", "largest_trade"),
-                ranked("root_volume", volume, "contracts", "root_volume")]
-    if len(classified) >= 10 and coverage >= Decimal("0.80"):
-        share = Decimal(ask_count) / len(classified)
-        count = sum(Decimal(row["dominant_side_count"]) / row["classified"] >= share
-                    for row in history)
-        evidence.append(Evidence("dominant_quote_side_share", share, "fraction",
-                                 count, len(history), "20 earlier complete regular sessions"))
-    else:
-        evidence.append(Evidence("dominant_quote_side_share", None, "fraction",
-                                 None, len(history), "20 earlier complete regular sessions",
-                                 "fewer than 10 classified prints or under 80% coverage"))
-
-    points = sum(item.upper_fraction is not None
-                 and item.upper_fraction <= Decimal("0.05") for item in evidence)
-    return AlertVersion(episode_key(first), version,
-                        "active" if points >= 2 else "withdrawn", cursor,
-                        points, tuple(evidence))
