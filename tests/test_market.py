@@ -52,6 +52,12 @@ class MarketAllocatorTests(unittest.TestCase):
         self.assertEqual(allocator.allocate_close([candidate("B", 2)])[0].disposition,
                          "selected")
 
+    def test_empty_covered_close_consumes_no_review_slots(self):
+        allocator = MarketAllocator("session", global_limit=1)
+        self.assertEqual(allocator.allocate_close((), close_time_ns=1), ())
+        self.assertEqual(allocator.allocate_close([candidate("A", 2, close=2)])[0].disposition,
+                         "selected")
+
 
 if __name__ == "__main__":
     unittest.main()
