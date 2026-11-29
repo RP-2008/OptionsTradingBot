@@ -19,9 +19,14 @@ def parse_utc(value: str) -> datetime:
     return timestamp.astimezone(timezone.utc)
 
 
-def estimate(client: object, symbol: str, start: str, end: str) -> Decimal:
+def estimate(client: object, symbol: str, start: str, end: str,
+             stype_in: str = "raw_symbol") -> Decimal:
     if not symbol or "," in symbol or symbol == "ALL_SYMBOLS":
         raise ValueError("provide one specific option contract raw symbol")
+    if stype_in not in ("raw_symbol", "parent"):
+        raise ValueError("unsupported symbol type")
+    if stype_in == "parent" and symbol != "NVDA.OPT":
+        raise ValueError("the pilot parent is NVDA.OPT")
     start_time, end_time = parse_utc(start), parse_utc(end)
     if not timedelta(0) < end_time - start_time <= MAX_DURATION:
         raise ValueError("the estimate must cover at most 10 minutes")
@@ -30,7 +35,7 @@ def estimate(client: object, symbol: str, start: str, end: str) -> Decimal:
         dataset=DATASET,
         symbols=[symbol],
         schema=SCHEMA,
-        stype_in="raw_symbol",
+        stype_in=stype_in,
         start=start_time.isoformat(),
         end=end_time.isoformat(),
         limit=MAX_RECORDS,
@@ -43,7 +48,9 @@ def estimate(client: object, symbol: str, start: str, end: str) -> Decimal:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--symbol", required=True, help="one option contract raw symbol")
+    target = parser.add_mutually_exclusive_group(required=True)
+    target.add_argument("--symbol", help="one option contract raw symbol")
+    target.add_argument("--root", choices=["NVDA"], help="NVDA option chain")
     parser.add_argument("--start", required=True, help="ISO 8601 timestamp with timezone")
     parser.add_argument("--end", required=True, help="ISO 8601 timestamp with timezone")
     args = parser.parse_args()
@@ -53,16 +60,16 @@ def main() -> None:
         # Validate locally before creating an authenticated client.
         parse_utc(args.start)
         parse_utc(args.end)
-        if not args.symbol or "," in args.symbol or args.symbol == "ALL_SYMBOLS":
-            raise ValueError("provide one specific option contract raw symbol")
-        if not timedelta(0) < parse_utc(args.end) - parse_utc(args.start) <= MAX_DURATION:
-            raise ValueError("the estimate must cover at most 10 minutes")
         import databento as db
 
-        amount = estimate(db.Historical(), args.symbol, args.start, args.end)
+        symbol = "NVDA.OPT" if args.root else args.symbol
+        stype_in = "parent" if args.root else "raw_symbol"
+        amount = estimate(db.Historical(), symbol, args.start, args.end, stype_in)
     except (ValueError, ImportError) as exc:
         parser.error(str(exc))
     print(f"Estimated cost: ${amount:.4f} for up to {MAX_RECORDS} records")
+    if args.root:
+        print("This estimate covers only the first 1,000 records of the NVDA chain.")
     print(f"Configured estimate ceiling: ${MAX_ESTIMATED_USD:.2f}")
     print("Status: within estimate ceiling" if amount <= MAX_ESTIMATED_USD
           else "Status: over estimate ceiling")
