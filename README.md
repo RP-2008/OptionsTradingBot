@@ -46,6 +46,14 @@ The parent symbol `NVDA.OPT` includes many contracts. A 1,000-record limit can s
 
 If the estimate is at or below $0.50, append `--download` to the same NVDA command to save the bounded DBN sample under `data/`. The command checks the estimated cost again before requesting data, uses the same dataset, symbol, schema, times and record limit, and refuses an existing output file. It never adds licensed market data to Git. The actual charge can differ from the estimate because Databento bills the bytes delivered. Keep track of your balance in the Databento portal.
 
+Inspect the saved sample locally without another Databento request or additional data charges:
+
+```sh
+python -m options_monitor.inspect_sample
+```
+
+This reports the number of records, actual time span, distinct contracts, total contracts, largest trade, and most represented contract symbols. It reports descriptive sample counts only. A capped chain sample cannot establish whether a print is unusual for NVDA.
+
 If the quote returns `401 auth_authentication_failed`, the key in the shell was rejected by Databento. `Key is set` only confirms that the variable is nonempty. In the Databento portal, open **API keys**, copy an active key, and replace the shell variable without displaying or saving the key:
 
 ```bash
