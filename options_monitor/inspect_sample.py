@@ -1,15 +1,21 @@
 """Summarize the local NVDA sample without making an API request."""
 
-from .cost import SAMPLE_PATH
+import argparse
+
+from .cost import CONTRACT_SAMPLE_PATH, SAMPLE_PATH
 
 
 def main() -> None:
-    if not SAMPLE_PATH.is_file():
-        raise SystemExit(f"No sample at {SAMPLE_PATH}. Run the bounded download first.")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--contract", action="store_true", help="inspect the saved $160 call interval")
+    args = parser.parse_args()
+    sample_path = CONTRACT_SAMPLE_PATH if args.contract else SAMPLE_PATH
+    if not sample_path.is_file():
+        raise SystemExit(f"No sample at {sample_path}. Run the bounded download first.")
 
     import databento as db
 
-    trades = db.DBNStore.from_file(SAMPLE_PATH).to_df()
+    trades = db.DBNStore.from_file(sample_path).to_df()
     print(f"Records: {len(trades)}")
     if trades.empty:
         print("The sample contains no trade records.")
