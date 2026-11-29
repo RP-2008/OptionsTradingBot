@@ -74,6 +74,8 @@ The size comparison excludes zero-record days because they have no largest print
 
 Run `python -m options_monitor.zero_day_audit` to inspect Databento's free symbology mapping and OPRA day-level data condition for the three zero weekdays and two neighboring dates with trades. The audit makes no market-data download. A day marked available and a resolved symbol support the interpretation of a genuine zero, while those checks alone cannot certify every second of contract-level feed coverage.
 
+Run `python -m options_monitor.feed_audit` to inspect the already saved ten-minute TCBBO contract file. It shows fields, venue IDs, flags, and execution prices relative to the preceding consolidated quote. The report treats quote location as an observation. TCBBO does not supply a verified initiator or quote-last-update age for each snapshot; do not infer intent or an opening position from this report.
+
 If the quote returns `401 auth_authentication_failed`, the key in the shell was rejected by Databento. `Key is set` only confirms that the variable is nonempty. In the Databento portal, open **API keys**, copy an active key, and replace the shell variable without displaying or saving the key:
 
 ```bash
