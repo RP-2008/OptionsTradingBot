@@ -12,3 +12,15 @@ python -m unittest discover -s tests -v
 The example contains 20 earlier complete sessions with a largest trade of 200 contracts and root volume of 900 contracts per corresponding window. A current window includes a 600-contract trade and 800 other contracts. Its size and volume each rank 1/21, earning one point apiece. Four of 20 earlier windows have an ask-side share at least as large as the current share, giving 5/21 and no point. The 600-contract print is canceled after the alert. The replay emits version 2 of the same episode with status `withdrawn`.
 
 The envelope retains receipt and event clocks, source partition, source message ID, execution reference, and original condition. The fixture covers only a declared simple quote rule. Real feed capability checks, durable journaling, cohort selection, quote age, completeness recovery, budget allocation and review evaluation are subsequent issues described in [the development plan](https://chatgpt.com/library?file_id=libfile_6ab9fe1dc30881919e878a35822f2af6&account_id=personal).
+
+## Databento setup for later data integration
+
+Find your key in the Databento portal's **API keys** page. Set it in your local terminal without putting it in a source file or command history:
+
+```sh
+read -rs 'DATABENTO_API_KEY?Databento API key: '
+export DATABENTO_API_KEY
+printf '\n'
+```
+
+The prompt form above is for macOS zsh. In bash, use `read -r -s -p 'Databento API key: ' DATABENTO_API_KEY` followed by `export DATABENTO_API_KEY` and `printf '\n'`. The key lasts only for that shell session. The synthetic replay does not read it or make network requests. Future Databento code should use `databento.Historical()` so the client reads this environment variable. Before any paid historical download, obtain a cost estimate with `Historical.metadata.get_cost` and enforce a small explicit per-request ceiling. Live OPRA access requires its own subscription and entitlement.
