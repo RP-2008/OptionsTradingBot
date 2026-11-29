@@ -1,17 +1,28 @@
 # Options Trading Bot
 
-Research prototype for explaining unusual public US options activity. The current milestone defines event, evidence and alert contracts and runs a synthetic replay. It does not connect to a market data feed or place trades.
+Research prototype for explaining unusual public US options activity. The current milestone defines event, evidence and alert contracts, runs a synthetic replay, and journals that replay locally. It does not connect the replay to a market data feed or place trades.
 
 Run with Python 3.11 or later, without third-party packages.
 
 ```sh
 python -m options_monitor
+python -m options_monitor.journal_demo
 python -m unittest discover -s tests -v
 ```
 
 The example contains 20 earlier complete sessions with a largest trade of 200 contracts and root volume of 900 contracts per corresponding window. A current window includes a 600-contract trade and 800 other contracts. Its size and volume each rank 1/21, earning one point apiece. Four of 20 earlier windows have an ask-side share at least as large as the current share, giving 5/21 and no point. The 600-contract print is canceled after the alert. The replay emits version 2 of the same episode with status `withdrawn`.
 
-The envelope retains receipt and event clocks, source partition, source message ID, execution reference, and original condition. The fixture covers only a declared simple quote rule. Real feed capability checks, durable journaling, cohort selection, quote age, completeness recovery, budget allocation and review evaluation are subsequent issues described in [the development plan](https://chatgpt.com/library?file_id=libfile_6ab9fe1dc30881919e878a35822f2af6&account_id=personal).
+The envelope retains receipt and event clocks, source partition, source message ID, execution reference, and original condition. The fixture covers only a declared simple quote rule. Cohort selection, quote age, completeness recovery, budget allocation and review evaluation are subsequent issues described in [the development plan](https://chatgpt.com/library?file_id=libfile_6ab9fe1dc30881919e878a35822f2af6&account_id=personal).
+
+## Offline receipt journal
+
+`options_monitor.journal.Journal` stores one source, partition, session and root in a SQLite database. Each append assigns a durable receipt ordinal, replays the accumulated synthetic events in receipt order, and commits new alert revisions to an outbox in the same transaction. A known `(source, partition, session, message ID)` redelivery is ignored only if its contents agree; otherwise it raises an error. Separate message IDs preserve separate prints even when their economic fields match. Cancellation references can arrive before their trade and remain resolved after a process restart. The demo restarts between an active alert and a cancellation and displays the resulting withdrawal.
+
+A late gap or unresolved cancellation adds an `incomplete` revision to an existing episode. The gap remains incomplete until a future recovery mechanism proves coverage; the journal does not silently restore the old alert. A cancellation whose referenced trade later arrives resolves the pending reference without counting that trade.
+
+Outbox rows remain pending until the caller acknowledges `(episode_key, version)`. A future delivery sink must deduplicate by that pair because a crash after delivery but before acknowledgment can cause a retry. This implementation replays the whole journal on each append and is intended for a small offline fixture, not a production throughput target. Use a separate database per scope and retain its WAL files while it is open.
+
+The NVDA TCBBO sample has no original trade ID, original condition, or correction reference. It cannot supply the documented identities required by this journal. No real-data adapter or alert is enabled for that sample, and the demo spends no data credits.
 
 ## Databento setup for later data integration
 
