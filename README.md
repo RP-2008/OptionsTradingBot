@@ -70,6 +70,8 @@ To estimate the cost of a 20-session reference for this contract, run `python -m
 
 To collect this bounded reference, rerun `python -m options_monitor.baseline_preflight --download`. The script repeats the full 20-day preflight before downloading, refuses costs or counts above the configured limits, stores each window separately, and skips existing files on retry. Then run `python -m options_monitor.baseline_summary` for a descriptive comparison of each earlier window's largest print and total contract volume with the target. Its three zero-record weekdays remain provisional until listing and feed coverage are verified. The output is not a trade signal or an inference of buyer intent.
 
+The size comparison excludes zero-record days because they have no largest print. The volume report shows a 20-weekday calculation and an active-day sensitivity calculation. Neither result is calibrated for choosing a conspicuously large target after observing it.
+
 If the quote returns `401 auth_authentication_failed`, the key in the shell was rejected by Databento. `Key is set` only confirms that the variable is nonempty. In the Databento portal, open **API keys**, copy an active key, and replace the shell variable without displaying or saving the key:
 
 ```bash
