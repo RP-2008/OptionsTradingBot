@@ -16,6 +16,7 @@ class ReplayContractTests(unittest.TestCase):
         self.assertEqual(alerts[0].evidence[0].upper_fraction, Decimal(1) / 21)
         self.assertEqual(alerts[0].evidence[1].upper_fraction, Decimal(1) / 21)
         self.assertEqual(alerts[0].evidence[2].upper_fraction, Decimal(5) / 21)
+        self.assertEqual(alerts[1].evidence[1].observed, Decimal(800))
         self.assertEqual(alerts[1].evidence[2].reason,
                          "fewer than 10 classified prints or under 80% coverage")
         self.assertEqual(replay(tape[:-1])[0], alerts[:1])
