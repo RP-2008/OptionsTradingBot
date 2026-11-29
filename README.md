@@ -1,12 +1,13 @@
 # Options Trading Bot
 
-Research prototype for explaining unusual public US options activity. The current milestone defines event, evidence and alert contracts, runs a synthetic replay, and journals that replay locally. It does not connect the replay to a market data feed or place trades.
+Research prototype for detecting unusual public US options activity across a defined market universe. NVDA is one case study for checking data and methods, not the target universe or a hard-coded watchlist. The current runnable replay and journal exercise one synthetic root. The multi-root allocator below is also synthetic; market-wide ingestion and verified coverage are not yet implemented. The code does not place trades.
 
 Run with Python 3.11 or later, without third-party packages.
 
 ```sh
 python -m options_monitor
 python -m options_monitor.journal_demo
+python -m options_monitor.market_demo
 python -m unittest discover -s tests -v
 ```
 
@@ -15,6 +16,12 @@ The example contains 20 earlier complete sessions with a largest trade of 200 co
 The envelope retains receipt and event clocks, source partition, source message ID, execution reference, and original condition. The fixture covers only a declared simple quote rule. Completeness recovery, review budget allocation and evaluation are subsequent issues described in [the development plan](https://chatgpt.com/library?file_id=libfile_6ab9fe1dc30881919e878a35822f2af6&account_id=personal).
 
 `options_monitor.eligibility.assess_trade` now records size eligibility and observed quote location separately. It certifies an exact bid or ask only with a prior, fresh, valid quote, and gives a reason for stale, tied, inside, outside, wide or missing quotes. `options_monitor.cohorts` selects available, complete earlier windows and computes tie-aware `(k+1)/(n+1)` ranks. Its print comparisons keep exact-series and same-root peers separate, preserve 0DTE, and widen moneyness before DTE bands. Covered zero-volume windows count for volume, while their nonexistent maxima do not. The synthetic replay uses `score_episode` with an explicitly supplied fixture history; the general cohort selector has no real feed adapter yet. A 60-session sensitivity function can be called once such history is available.
+
+## Cross-market coordination
+
+`options_monitor.market.MarketAllocator` accepts scored episodes from any number of roots at a shared decision close. It sorts simultaneous candidates by points, then their smallest qualifying fraction, root and episode key, before enforcing session-wide and per-root review limits. It logs suppression reasons. Revisions of a selected episode retain their original slot; a suppressed episode cannot later take a slot merely because its score changed. `python -m options_monitor.market_demo` exercises three synthetic roots without a feed request.
+
+This is a coordination component, not a claim of market coverage. The current `replay` and `Journal` are scoped to one root. Market-wide operation still needs a defined and point-in-time eligible universe, a qualified multi-root feed, per-root episode state, a durable global allocator, completeness checks and evaluation across roots. No share, including NVDA, receives a special scoring rule.
 
 ## Offline receipt journal
 
