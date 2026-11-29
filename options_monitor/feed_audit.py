@@ -52,6 +52,14 @@ def main() -> None:
     locations = Counter(quote_location(row.price, row.bid_px_00, row.ask_px_00)
                         for row in frame.itertuples(index=False))
     print(f"Observed price location against TCBBO quote: {dict(locations)}")
+    at_quote_side = locations["at_ask"] + locations["at_bid"]
+    print(f"At displayed bid or ask: {at_quote_side}/{len(frame)} records")
+    if "condition" not in frame.columns:
+        print("Condition-qualified quote-side executions: unavailable; "
+              "trade condition was not supplied.")
+    if "trade_id" not in frame.columns:
+        print("Correction-linked volume: unavailable; no original trade ID "
+              "or cancellation linkage was supplied.")
     largest = frame.sort_values("size", ascending=False).iloc[0]
     print(f"Largest print: {largest['size']} contracts at "
           f"{quote_location(largest['price'], largest['bid_px_00'], largest['ask_px_00'])}")
@@ -59,7 +67,8 @@ def main() -> None:
           f"ask={largest['ask_px_00']} execution={largest['price']}")
     print("TCBBO provides a pre-trade NBBO snapshot. This file does not establish "
           "the quote's last update time, original trade condition, initiating "
-          "party, or linked corrections. Quote location remains descriptive.")
+          "party, or linked corrections. Quote location remains descriptive; "
+          "the synthetic replay's scoring rules are not enabled for this feed.")
 
 
 if __name__ == "__main__":
