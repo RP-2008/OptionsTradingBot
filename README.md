@@ -38,6 +38,19 @@ Outbox rows remain pending until the caller acknowledges `(episode_key, version)
 
 The NVDA TCBBO sample has no original trade ID, original condition, or correction reference. It cannot supply the documented identities required by this journal. No real-data adapter or alert is enabled for that sample, and the demo spends no data credits.
 
+## First provider integration: metadata and offline capability checks
+
+The metadata-only preflight accepts up to three explicitly named option roots and one window of at most ten minutes. It asks Databento for the cost of **only the first 1,000 TCBBO records** per root and separately counts the whole interval. It does not download records. Metadata, symbology and account requests are free under Databento's current documentation; repeat historical time-series downloads are billed again. This command reads the API key from the local shell:
+
+```sh
+python -m options_monitor.market_preflight --roots AAPL AMD NVDA \
+  --start '2026-11-25T14:30:00Z' --end '2026-11-25T14:40:00Z'
+```
+
+A root with more than 1,000 records is **truncated by that quoted cap**; the displayed estimate is not the cost of its complete chain or of market-wide monitoring. This command cannot download. A real collection plan must estimate a defined universe, each schema and interval, and total expected usage before requesting any time-series records.
+
+`python -m options_monitor.feed_audit --file path/to/existing.dbn.zst` checks a previously saved local TCBBO capture. Its capability gate distinguishes descriptive print and quote-location counts from correction-aware size/volume and qualified quote-side alerts. Those alerts remain disabled unless source identity, original condition mapping, correction references, quote age and interval coverage have been verified with representative feed fixtures. The current NVDA capture does not satisfy those requirements. No API request is made while reading a local file.
+
 ## Databento setup for later data integration
 
 Find your key in the Databento portal's **API keys** page. Set it in your local terminal without putting it in a source file or command history:
