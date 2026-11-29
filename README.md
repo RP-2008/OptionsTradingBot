@@ -64,6 +64,8 @@ python -m options_monitor.cost --symbol 'NVDA  270115C00160000' \
 
 The cost estimate remains limited to 1,000 records; the separate metadata count assesses whether that cap would truncate the ten-minute interval. A 20-session baseline and reliable trade classification require additional entitled data and validation.
 
+When the contract's complete-window metadata count is at most 1,000 and its fresh cost estimate remains below $0.50, add `--download` to that same command. This saves the ten-minute contract sample separately from the earlier root sample. Inspect it offline with `python -m options_monitor.inspect_sample --contract`. The command refuses to repeat an existing download and does not make any trading decision.
+
 If the quote returns `401 auth_authentication_failed`, the key in the shell was rejected by Databento. `Key is set` only confirms that the variable is nonempty. In the Databento portal, open **API keys**, copy an active key, and replace the shell variable without displaying or saving the key:
 
 ```bash
