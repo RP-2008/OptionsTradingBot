@@ -53,6 +53,8 @@ The offline `options_monitor.eod_screen.screen_daily_bars` function accepts cach
 
 The new provider-neutral `options_monitor.market_volume` module accepts a normalized CSV with columns `session_date,root,volume` from an **authorized** all-symbol daily report. It discovers roots and ranks each against its earlier active days without a user-maintained watchlist. Run `python -m options_monitor.market_volume --file path/to/normalized.csv --date 2026-11-25` once such a report is available. Missing roots are not treated as zeros. This offline adapter has no provider connection or verified coverage yet. OCC's published report cannot be used as an automated source under its website terms; a permitted, affordable source must be established before an automatic market-wide run.
 
+The [data source decision](docs/DATA_SOURCE_DECISION.md) compares the actual Databento quote with all-market and academic historical alternatives. It records coverage, cost, access restrictions, and the checks needed before connecting a provider. No paid provider is connected or subscribed.
+
 An optional metadata-only diagnostic accepts up to three explicitly named roots. It asks Databento for the cost of **only the first 1,000 TCBBO records** per root and separately counts the whole interval. It does not download records. Metadata, symbology and account requests are free under Databento's current documentation; repeat historical time-series downloads are billed again. This diagnostic reads the API key from the local shell:
 
 ```sh
