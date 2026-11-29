@@ -40,7 +40,18 @@ The NVDA TCBBO sample has no original trade ID, original condition, or correctio
 
 ## First provider integration: metadata and offline capability checks
 
-The metadata-only preflight accepts up to three explicitly named option roots and one window of at most ten minutes. It asks Databento for the cost of **only the first 1,000 TCBBO records** per root and separately counts the whole interval. It does not download records. Metadata, symbology and account requests are free under Databento's current documentation; repeat historical time-series downloads are billed again. This command reads the API key from the local shell:
+The main path is automatic discovery, with no root list. This full-scope, metadata-only preflight quotes and counts **all symbols** for one daily aggregate-bar query and one short window each of minute bars, trades and TCBBO. It does not download records or use historical data credits:
+
+```sh
+python -m options_monitor.broad_preflight \
+  --start '2026-11-25T14:30:00Z' --end '2026-11-25T14:40:00Z'
+```
+
+The daily quote covers the whole UTC day containing the New York session; the other quotes cover the supplied ten-minute window. None of the quotes uses a record cap, so the numbers describe complete requested scopes. The CLI displays a conservative $0.25 reference ceiling but makes no download even below it. A 20-session baseline and follow-up contract details need separate full cost estimates. See [the automatic scan plan](docs/AUTOMATIC_MARKET_SCAN.md) for the staged volume screen and its limits: aggregate bars cannot expose every large individual print, and intervals without trades have no bar.
+
+The offline `options_monitor.eod_screen.screen_daily_bars` function accepts cached daily option bars for every contract without a root list. It automatically derives roots from OCC symbols and produces preliminary volume candidates with explicit active-day support and abstentions. It does not request data or generate correction-aware alerts. The first release targets end-of-day discovery; the eventual goal is live, whole-market monitoring, which needs a separate subscription and verified high-volume feed design.
+
+An optional metadata-only diagnostic accepts up to three explicitly named roots. It asks Databento for the cost of **only the first 1,000 TCBBO records** per root and separately counts the whole interval. It does not download records. Metadata, symbology and account requests are free under Databento's current documentation; repeat historical time-series downloads are billed again. This diagnostic reads the API key from the local shell:
 
 ```sh
 python -m options_monitor.market_preflight --roots AAPL AMD NVDA \
