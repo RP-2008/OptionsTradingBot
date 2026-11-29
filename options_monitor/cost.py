@@ -57,6 +57,8 @@ def main() -> None:
     parser.add_argument("--end", required=True, help="ISO 8601 timestamp with timezone")
     parser.add_argument("--download", action="store_true",
                         help="download the bounded NVDA sample after the cost check")
+    parser.add_argument("--count", action="store_true",
+                        help="also count all records in the interval using metadata only")
     args = parser.parse_args()
     if args.download and (args.root != "NVDA" or args.start != "2026-11-25T14:30:00Z"
                           or args.end != "2026-11-25T14:40:00Z"):
@@ -86,6 +88,18 @@ def main() -> None:
             parser.error("Databento rejected this key (401). Copy an active historical API key from the portal into this shell, then retry. Do not share the key.")
         raise
     print(f"Estimated cost: ${amount:.4f} for up to {MAX_RECORDS} records")
+    if args.count:
+        full_count = client.metadata.get_record_count(
+            dataset=DATASET,
+            symbols=[symbol],
+            schema=SCHEMA,
+            stype_in=stype_in,
+            start=parse_utc(args.start).isoformat(),
+            end=parse_utc(args.end).isoformat(),
+        )
+        print(f"Estimated records in entire interval: {full_count}")
+        if full_count > MAX_RECORDS:
+            print("A 1,000-record download would truncate this interval.")
     if args.root:
         print("This estimate covers only the first 1,000 records of the NVDA chain.")
     print(f"Configured estimate ceiling: ${MAX_ESTIMATED_USD:.2f}")
