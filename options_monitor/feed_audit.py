@@ -1,9 +1,12 @@
 """Inspect saved TCBBO records without additional Databento requests."""
 
+import argparse
 from collections import Counter
 from decimal import Decimal, InvalidOperation
+from pathlib import Path
 
 from .cost import CONTRACT_SAMPLE_PATH
+from .feed_capability import assess_capabilities
 
 
 def quote_location(price: object, bid: object, ask: object) -> str:
@@ -28,16 +31,29 @@ def quote_location(price: object, bid: object, ask: object) -> str:
 
 
 def main() -> None:
-    if not CONTRACT_SAMPLE_PATH.is_file():
-        raise SystemExit("Download the ten-minute NVDA contract window first.")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--file", type=Path, default=CONTRACT_SAMPLE_PATH,
+                        help="an existing local DBN file; no network request is made")
+    args = parser.parse_args()
+    if not args.file.is_file():
+        raise SystemExit(f"Local DBN file not found: {args.file}")
 
     import databento as db
 
-    frame = db.DBNStore.from_file(CONTRACT_SAMPLE_PATH).to_df(price_type="decimal")
+    frame = db.DBNStore.from_file(args.file).to_df(price_type="decimal")
     if frame.empty:
         raise SystemExit("The contract file is empty.")
     print(f"Records: {len(frame)}")
     print("Fields: " + ", ".join(frame.columns))
+    capabilities = assess_capabilities(frame.columns)
+    print("Descriptive print counts: " + ("available" if capabilities.descriptive_prints
+                                          else "unavailable"))
+    print("Correction-aware size/volume alerts: "
+          + ("qualified" if capabilities.correction_aware_size_volume else "disabled"))
+    print("Qualified quote-side alerts: "
+          + ("qualified" if capabilities.qualified_quote_side else "disabled"))
+    for reason in capabilities.blockers:
+        print(f"Capability blocker: {reason}")
     for field in ("action", "side", "flags", "publisher_id"):
         if field in frame.columns:
             print(f"{field} values: {frame[field].value_counts(dropna=False).to_dict()}")
